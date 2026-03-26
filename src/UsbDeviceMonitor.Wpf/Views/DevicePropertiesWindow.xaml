@@ -1,0 +1,190 @@
+<Window x:Class="UsbDeviceMonitor.Wpf.Views.DevicePropertiesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Device Properties"
+        Height="450" Width="400"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource SurfaceBrush}">
+
+    <Window.Resources>
+        <Style x:Key="LabelStyle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Margin" Value="0,0,12,0"/>
+            <Setter Property="MinWidth" Value="80"/>
+        </Style>
+        <Style x:Key="ValueStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style x:Key="ProcessLabelStyle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinWidth" Value="90"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock x:Name="DeviceNameText"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
+                       TextWrapping="Wrap"/>
+            <TextBlock x:Name="DeviceStatusText"
+                       FontSize="12"
+                       Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- Properties -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="Type:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="DeviceTypeText" Style="{StaticResource ValueStyle}"/>
+                </StackPanel>
+
+                <StackPanel x:Name="ComPortPanel" Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="COM Port:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="ComPortText" Style="{StaticResource ValueStyle}" Foreground="{DynamicResource LinkBrush}" FontWeight="Medium"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="Vendor ID:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="VendorIdText" Style="{StaticResource ValueStyle}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="Product ID:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="ProductIdText" Style="{StaticResource ValueStyle}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="Device ID:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="DeviceIdText" Style="{StaticResource ValueStyle}" FontSize="10" Foreground="{DynamicResource TextTertiaryBrush}"/>
+                </StackPanel>
+
+                <StackPanel x:Name="DescriptionPanel" Margin="0,6">
+                    <TextBlock Text="Description:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="DescriptionText" Style="{StaticResource ValueStyle}" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,6">
+                    <TextBlock Text="Last Change:" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock x:Name="LastChangeText" Style="{StaticResource ValueStyle}"/>
+                </StackPanel>
+
+                <!-- Process Info Section (only for serial ports) -->
+                <Border x:Name="ProcessInfoSection"
+                        Margin="0,16,0,0"
+                        Padding="12"
+                        Background="{DynamicResource BackgroundBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Process Using Port"
+                                   FontWeight="Bold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Margin="0,0,0,10"/>
+
+                        <!-- Loading State -->
+                        <StackPanel x:Name="ProcessLoadingPanel" Orientation="Horizontal">
+                            <TextBlock Text="Scanning system handles (up to 10s)..." Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+
+                        <!-- No Process State -->
+                        <TextBlock x:Name="NoProcessText"
+                                   Text="No process is currently using this port"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontStyle="Italic"
+                                   Visibility="Collapsed"/>
+
+                        <!-- Process Details -->
+                        <StackPanel x:Name="ProcessDetailsPanel" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Margin="0,4">
+                                <TextBlock Text="Name:" Style="{StaticResource ProcessLabelStyle}"/>
+                                <TextBlock x:Name="ProcessNameText" Style="{StaticResource ValueStyle}" FontWeight="Medium"/>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,4">
+                                <TextBlock Text="PID:" Style="{StaticResource ProcessLabelStyle}"/>
+                                <TextBlock x:Name="ProcessIdText" Style="{StaticResource ValueStyle}"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ProcessPathPanel" Margin="0,4" Visibility="Collapsed">
+                                <TextBlock Text="Path:" Style="{StaticResource ProcessLabelStyle}"/>
+                                <TextBlock x:Name="ProcessPathText"
+                                           Style="{StaticResource ValueStyle}"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ProcessCmdLinePanel" Margin="0,4" Visibility="Collapsed">
+                                <TextBlock Text="Command Line:" Style="{StaticResource ProcessLabelStyle}"/>
+                                <TextBlock x:Name="ProcessCmdLineText"
+                                           Style="{StaticResource ValueStyle}"
+                                           FontSize="10"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           MaxWidth="280"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel x:Name="ProcessUserPanel" Orientation="Horizontal" Margin="0,4" Visibility="Collapsed">
+                                <TextBlock Text="User:" Style="{StaticResource ProcessLabelStyle}"/>
+                                <TextBlock x:Name="ProcessUserText" Style="{StaticResource ValueStyle}"/>
+                            </StackPanel>
+
+                            <!-- Kill Process Button (only when process found) -->
+                            <Button x:Name="KillProcessButton"
+                                    Content="Kill Process"
+                                    Click="KillProcess_Click"
+                                    Margin="0,12,0,0"
+                                    Padding="12,6"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource ErrorBrush}"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+
+                        <!-- Reset Port Button (always available for COM ports) -->
+                        <Button x:Name="ResetPortButton"
+                                Content="Reset Port"
+                                Click="ResetPort_Click"
+                                Margin="0,12,0,0"
+                                Padding="12,6"
+                                HorizontalAlignment="Left"
+                                Background="{DynamicResource AccentBrush}"
+                                Foreground="White"
+                                BorderThickness="0"
+                                Cursor="Hand"
+                                Visibility="Collapsed"
+                                ToolTip="Disconnect and reconnect device to release the port"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Copy Info" Click="CopyInfo_Click" Padding="16,8" Margin="0,0,8,0"/>
+            <Button Content="Close" Click="Close_Click" Padding="16,8" IsDefault="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

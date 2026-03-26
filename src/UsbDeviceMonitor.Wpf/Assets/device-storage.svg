@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- USB Drive Body -->
+  <rect x="4" y="7" width="14" height="10" rx="2" fill="#E1F5FE" stroke="#0288D1" stroke-width="1.5"/>
+  <!-- Metal connector -->
+  <rect x="18" y="9" width="3" height="6" rx="0.5" fill="#B0BEC5" stroke="#78909C" stroke-width="0.5"/>
+  <!-- Drive details -->
+  <rect x="6" y="9" width="8" height="2" rx="0.5" fill="#B3E5FC"/>
+  <rect x="6" y="12" width="5" height="1" rx="0.5" fill="#81D4FA"/>
+  <!-- Activity LED -->
+  <circle cx="15" cy="14" r="1.5" fill="#4CAF50"/>
+</svg>

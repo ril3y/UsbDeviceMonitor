@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- Speaker cone -->
+  <path d="M4 9 L4 15 L7 15 L12 19 L12 5 L7 9 Z" fill="#E0F7FA" stroke="#00838F" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Sound waves -->
+  <path d="M15 8 Q17 12 15 16" stroke="#00838F" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <path d="M18 6 Q21 12 18 18" stroke="#00838F" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</svg>

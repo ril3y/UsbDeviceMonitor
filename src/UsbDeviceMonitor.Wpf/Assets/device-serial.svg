@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- Serial Port Connector -->
+  <rect x="3" y="7" width="18" height="10" rx="2" fill="#E8F5E9" stroke="#388E3C" stroke-width="1.5"/>
+  <!-- D-Sub shape -->
+  <path d="M5 9 L5 15 L19 15 L19 9 L17 7 L7 7 Z" fill="#C8E6C9" stroke="#388E3C" stroke-width="1"/>
+  <!-- Pins -->
+  <circle cx="7" cy="10" r="1" fill="#388E3C"/>
+  <circle cx="10" cy="10" r="1" fill="#388E3C"/>
+  <circle cx="13" cy="10" r="1" fill="#388E3C"/>
+  <circle cx="16" cy="10" r="1" fill="#388E3C"/>
+  <circle cx="8.5" cy="13" r="1" fill="#388E3C"/>
+  <circle cx="11.5" cy="13" r="1" fill="#388E3C"/>
+  <circle cx="14.5" cy="13" r="1" fill="#388E3C"/>
+  <!-- COM label -->
+  <text x="12" y="20" font-family="Arial" font-size="4" fill="#388E3C" text-anchor="middle" font-weight="bold">COM</text>
+</svg>

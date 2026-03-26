@@ -1,0 +1,709 @@
+<Window x:Class="UsbDeviceMonitor.Wpf.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:UsbDeviceMonitor.Wpf.ViewModels"
+        xmlns:converters="clr-namespace:UsbDeviceMonitor.Wpf.Converters"
+        mc:Ignorable="d"
+        Title="USB Device Monitor"
+        Height="450" Width="580"
+        MinHeight="300" MinWidth="450"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SurfaceBrush}"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=False}">
+
+    <Window.Resources>
+        <!-- Converters -->
+        <converters:IndicatorStateToColorConverter x:Key="IndicatorToColorConverter"/>
+        <converters:DeviceStatusToColorConverter x:Key="StatusToColorConverter"/>
+        <converters:DeviceTypeToIconConverter x:Key="DeviceTypeToIconConverter"/>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+        <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibility" Invert="True"/>
+        <converters:InverseBoolConverter x:Key="InverseBool"/>
+        <converters:BoolToStatusTextConverter x:Key="BoolToStatusText"/>
+        <converters:BoolToStatusColorConverter x:Key="BoolToStatusColor"/>
+        <converters:BoolToHighlightColorConverter x:Key="BoolToHighlightColorConverter"/>
+
+        <!-- Note: Colors now come from theme resources (LightTheme.xaml / DarkTheme.xaml) -->
+
+        <!-- Device Item Template -->
+        <DataTemplate x:Key="DeviceItemTemplate" DataType="{x:Type vm:DeviceViewModel}">
+            <Border Padding="10,8"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource BorderBrush}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IndicatorState}" Value="Connected">
+                                <Setter Property="Background" Value="{DynamicResource HighlightConnectedBrush}"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IndicatorState}" Value="Disconnected">
+                                <Setter Property="Background" Value="{DynamicResource HighlightDisconnectedBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Status Indicator Circle -->
+                    <Ellipse Grid.Column="0"
+                             Width="10" Height="10"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center"
+                             Fill="{Binding IndicatorState, Converter={StaticResource IndicatorToColorConverter}}"/>
+
+                    <!-- Device Type Icon -->
+                    <Image Grid.Column="1"
+                           Width="24" Height="24"
+                           Margin="0,0,10,0"
+                           VerticalAlignment="Center"
+                           Source="{Binding DeviceType, Converter={StaticResource DeviceTypeToIconConverter}}"/>
+
+                    <!-- Device Information -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <!-- Device Name -->
+                        <TextBlock Text="{Binding Name}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   TextTrimming="CharacterEllipsis"/>
+
+                        <!-- Device Details Row -->
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <!-- Device Type -->
+                            <TextBlock Text="{Binding DeviceTypeDisplay}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11"/>
+
+                            <!-- COM Port (if available) -->
+                            <TextBlock Text=" | "
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       FontSize="11"
+                                       Visibility="{Binding HasComPort, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock Text="{Binding ComPort}"
+                                       Foreground="{DynamicResource LinkBrush}"
+                                       FontSize="11"
+                                       FontWeight="Medium"
+                                       Visibility="{Binding HasComPort, Converter={StaticResource BoolToVisibility}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Timestamp -->
+                    <TextBlock Grid.Column="3"
+                               Text="{Binding LastStatusChange, StringFormat='{}{0:HH:mm:ss}'}"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="8,0"/>
+
+                    <!-- Status Badge -->
+                    <Border Grid.Column="4"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            Background="{Binding Status, Converter={StaticResource StatusToColorConverter}}"
+                            VerticalAlignment="Center"
+                            MinWidth="75">
+                        <TextBlock Text="{Binding Status}"
+                                   Foreground="White"
+                                   FontSize="10"
+                                   FontWeight="Medium"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Button Style -->
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <!-- Tab Toggle Button Style -->
+        <Style x:Key="TabToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="border"
+                                Background="{DynamicResource SurfaceBrush}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="3"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AccentDarkBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource BorderBrush}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Int to Bool Converter -->
+        <converters:IntToBoolConverter x:Key="IntToBoolConverter"/>
+
+        <!-- Context Menu Style -->
+        <Style TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        </Style>
+
+        <!-- Menu Item Style -->
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <!-- ListBox Style -->
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+        </Style>
+
+        <!-- Event Log Item Template -->
+        <DataTemplate x:Key="EventLogItemTemplate" DataType="{x:Type vm:EventLogEntryViewModel}">
+            <Border Padding="10,8"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource BorderBrush}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                <DataTrigger.Setters>
+                                    <Setter Property="Background">
+                                        <Setter.Value>
+                                            <SolidColorBrush Color="{Binding IsConnected, Converter={StaticResource BoolToHighlightColorConverter}}"/>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger.Setters>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Event Type Indicator -->
+                    <Ellipse Grid.Column="0"
+                             Width="10" Height="10"
+                             Margin="0,0,8,0"
+                             VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#F44336"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="#4CAF50"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+
+                    <!-- Device Type Icon -->
+                    <Image Grid.Column="1"
+                           Width="24" Height="24"
+                           Margin="0,0,10,0"
+                           VerticalAlignment="Center"
+                           Source="{Binding DeviceType, Converter={StaticResource DeviceTypeToIconConverter}}"/>
+
+                    <!-- Event Information -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding DeviceName}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                            <TextBlock Text="{Binding DeviceTypeDisplay}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       FontSize="11"/>
+                            <TextBlock Text=" | "
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       FontSize="11"
+                                       Visibility="{Binding HasComPort, Converter={StaticResource BoolToVisibility}}"/>
+                            <TextBlock Text="{Binding ComPort}"
+                                       Foreground="{DynamicResource LinkBrush}"
+                                       FontSize="11"
+                                       FontWeight="Medium"
+                                       Visibility="{Binding HasComPort, Converter={StaticResource BoolToVisibility}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Timestamp -->
+                    <TextBlock Grid.Column="3"
+                               Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}"
+                               Foreground="{DynamicResource TextTertiaryBrush}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Margin="8,0"/>
+
+                    <!-- Event Type Badge -->
+                    <Border Grid.Column="4"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            VerticalAlignment="Center"
+                            MinWidth="85">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#F44336"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Background" Value="#4CAF50"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding EventType}"
+                                   Foreground="White"
+                                   FontSize="10"
+                                   FontWeight="Medium"
+                                   HorizontalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource BackgroundBrush}"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Padding="8,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Tab Buttons -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <ToggleButton Content="Recent"
+                                  IsChecked="{Binding SelectedTabIndex, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}"
+                                  Style="{StaticResource TabToggleStyle}"
+                                  Margin="0,0,4,0"/>
+                    <ToggleButton Content="Connected"
+                                  IsChecked="{Binding SelectedTabIndex, Converter={StaticResource IntToBoolConverter}, ConverterParameter=1}"
+                                  Style="{StaticResource TabToggleStyle}"
+                                  Margin="0,0,4,0"/>
+                    <ToggleButton IsChecked="{Binding SelectedTabIndex, Converter={StaticResource IntToBoolConverter}, ConverterParameter=2}"
+                                  Style="{StaticResource TabToggleStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Serial Ports"/>
+                            <TextBlock Text=" (" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock Text="{Binding SerialPortCount}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <TextBlock Text=")" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+
+                <!-- Search and Settings -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{DynamicResource ThemedTextBox}"
+                             Width="140"
+                             Padding="8,5"
+                             VerticalContentAlignment="Center"
+                             BorderThickness="1"
+                             Margin="0,0,8,0"/>
+
+                    <!-- Settings Button -->
+                    <Button x:Name="SettingsButton"
+                            Click="SettingsButton_Click"
+                            Width="32" Height="32"
+                            Padding="4"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            ToolTip="Settings">
+                        <Image Source="{DynamicResource SettingsIcon}" Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Event Log (Recent Tab) -->
+        <ListBox Grid.Row="1"
+                 x:Name="EventLogList"
+                 ItemsSource="{Binding EventLog}"
+                 ItemTemplate="{StaticResource EventLogItemTemplate}"
+                 Background="{DynamicResource SurfaceBrush}"
+                 BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 HorizontalContentAlignment="Stretch"
+                 Visibility="{Binding SelectedTabIndex, Converter={StaticResource IntToBoolConverter}, ConverterParameter=0}">
+            <ListBox.Style>
+                <Style TargetType="ListBox">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedTabIndex}" Value="1">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.Style>
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy Event Info" Click="CopyEventInfo_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Clear History" Click="ClearHistory_Click"/>
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <!-- Empty State for Recent tab -->
+        <StackPanel Grid.Row="1"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding SelectedTabIndex}" Value="0"/>
+                                <Condition Binding="{Binding EventLog.Count}" Value="0"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock Text="No recent activity"
+                       FontSize="16"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"/>
+            <TextBlock Text="Connect or disconnect a USB device to see it here"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <!-- Device List (Connected Tab) -->
+        <ListBox Grid.Row="1"
+                 x:Name="DeviceList"
+                 ItemsSource="{Binding FilteredDevices}"
+                 SelectedItem="{Binding SelectedDevice}"
+                 ItemTemplate="{StaticResource DeviceItemTemplate}"
+                 Background="{DynamicResource SurfaceBrush}"
+                 BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 HorizontalContentAlignment="Stretch">
+            <ListBox.Style>
+                <Style TargetType="ListBox">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedTabIndex}" Value="1">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.Style>
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy Device Info"
+                              Command="{Binding CopyDeviceInfoCommand}"/>
+                    <MenuItem Header="Copy COM Port"
+                              Command="{Binding CopyComPortCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Export History..."
+                              Command="{Binding ExportHistoryCommand}"/>
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <EventSetter Event="MouseDoubleClick" Handler="DeviceItem_DoubleClick"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <!-- Serial Ports List (Tab 2) -->
+        <ListBox Grid.Row="1"
+                 x:Name="SerialPortList"
+                 ItemsSource="{Binding SerialPortDevices}"
+                 SelectedItem="{Binding SelectedDevice}"
+                 Background="{DynamicResource SurfaceBrush}"
+                 BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 HorizontalContentAlignment="Stretch">
+            <ListBox.Style>
+                <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedTabIndex}" Value="2">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.Style>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:DeviceViewModel}">
+                    <Border Padding="10,8"
+                            BorderThickness="0,0,0,1"
+                            BorderBrush="{DynamicResource BorderBrush}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IndicatorState}" Value="Connected">
+                                        <Setter Property="Background" Value="{DynamicResource HighlightConnectedBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IndicatorState}" Value="Disconnected">
+                                        <Setter Property="Background" Value="{DynamicResource HighlightDisconnectedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Status Indicator Circle -->
+                            <Ellipse Grid.Column="0"
+                                     Width="10" Height="10"
+                                     Margin="0,0,8,0"
+                                     VerticalAlignment="Center"
+                                     Fill="{Binding IndicatorState, Converter={StaticResource IndicatorToColorConverter}}"/>
+
+                            <!-- Device Type Icon -->
+                            <Image Grid.Column="1"
+                                   Width="24" Height="24"
+                                   Margin="0,0,10,0"
+                                   VerticalAlignment="Center"
+                                   Source="{DynamicResource SerialIcon}"/>
+
+                            <!-- COM Port (Prominent) -->
+                            <Border Grid.Column="2"
+                                    Background="{DynamicResource AccentBrush}"
+                                    CornerRadius="4"
+                                    Padding="10,4"
+                                    Margin="0,0,12,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ComPort}"
+                                           Foreground="White"
+                                           FontWeight="Bold"
+                                           FontSize="14"/>
+                            </Border>
+
+                            <!-- Device Name -->
+                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <TextBlock Text="VID: "
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               FontSize="11"/>
+                                    <TextBlock Text="{Binding VendorId}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="11"/>
+                                    <TextBlock Text=" | PID: "
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               FontSize="11"/>
+                                    <TextBlock Text="{Binding ProductId}"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="11"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Timestamp -->
+                            <TextBlock Grid.Column="4"
+                                       Text="{Binding LastStatusChange, StringFormat='{}{0:HH:mm:ss}'}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy COM Port"
+                              Command="{Binding CopyComPortCommand}"/>
+                    <MenuItem Header="Copy Device Info"
+                              Command="{Binding CopyDeviceInfoCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Kill Process Using Port"
+                              Click="KillProcessUsingPort_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Export History..."
+                              Command="{Binding ExportHistoryCommand}"/>
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <EventSetter Event="MouseDoubleClick" Handler="DeviceItem_DoubleClick"/>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+
+        <!-- Empty State for Serial Ports tab -->
+        <StackPanel Grid.Row="1"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding SelectedTabIndex}" Value="2"/>
+                                <Condition Binding="{Binding SerialPortCount}" Value="0"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <Image Source="{DynamicResource SerialIcon}" Width="48" Height="48" Opacity="0.5" Margin="0,0,0,12"/>
+            <TextBlock Text="No serial ports detected"
+                       FontSize="16"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       HorizontalAlignment="Center"/>
+            <TextBlock Text="Connect a USB serial device to see it here"
+                       FontSize="12"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
+                       HorizontalAlignment="Center"
+                       Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource BackgroundBrush}"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource BorderBrush}"
+                Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Status Message -->
+                <TextBlock Grid.Column="0"
+                           Text="{Binding StatusMessage}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+
+                <!-- Right-side Status -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Connected: "
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <TextBlock Text="{Binding ConnectedCount}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontWeight="SemiBold"
+                               Margin="0,0,16,0"/>
+
+                    <!-- Monitoring Status Indicator -->
+                    <Ellipse Width="8" Height="8"
+                             Margin="0,0,6,0"
+                             Fill="{Binding IsMonitoring, Converter={StaticResource BoolToStatusColor}}"/>
+                    <TextBlock Text="{Binding IsMonitoring, Converter={StaticResource BoolToStatusText}}"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Busy Overlay -->
+        <Border Grid.RowSpan="3"
+                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+            <Border.Background>
+                <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.85"/>
+            </Border.Background>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressBar IsIndeterminate="True"
+                             Width="200"
+                             Height="4"/>
+                <TextBlock Text="Please wait..."
+                           Margin="0,12,0,0"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

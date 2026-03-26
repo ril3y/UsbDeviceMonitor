@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!-- UpgradeCode MUST stay the same for all versions to enable upgrades -->
+  <?define UpgradeCode = "7B2E5F3A-9C1D-4E8F-A6B2-3D4C5E6F7A8B" ?>
+  <?define Manufacturer = "USB Device Monitor" ?>
+  <?define ProductName = "USB Device Monitor" ?>
+  <?define PublishDir = "..\publish\" ?>
+
+  <Package Name="$(ProductName)"
+           Manufacturer="$(Manufacturer)"
+           Version="1.0.0"
+           UpgradeCode="$(UpgradeCode)"
+           Compressed="yes"
+           InstallerVersion="500">
+
+    <!-- Allow upgrades from any previous version -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Installation directory -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="$(ProductName)" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Application files -->
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+
+      <Component Id="MainExecutable" Guid="8A3B5C7D-1E2F-4A5B-9C8D-7E6F5A4B3C2D">
+        <File Id="MainExe" Source="$(PublishDir)UsbDeviceMonitor.Wpf.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Name="$(ProductName)" Directory="ProgramMenuFolder"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+          <Shortcut Id="DesktopShortcut" Name="$(ProductName)" Directory="DesktopFolder"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+
+      <Component Id="AppFiles" Guid="9B4C6D8E-2F3A-5B6C-0D9E-8F7A6B5C4D3E">
+        <File Source="$(PublishDir)UsbDeviceMonitor.Wpf.dll" />
+        <File Source="$(PublishDir)UsbDeviceMonitor.Wpf.deps.json" />
+        <File Source="$(PublishDir)UsbDeviceMonitor.Wpf.runtimeconfig.json" />
+        <File Source="$(PublishDir)UsbDeviceMonitor.Core.dll" />
+        <File Source="$(PublishDir)UsbDeviceMonitor.Application.dll" />
+        <File Source="$(PublishDir)UsbDeviceMonitor.Infrastructure.dll" />
+        <File Source="$(PublishDir)appsettings.json" />
+      </Component>
+
+      <Component Id="Dependencies" Guid="AB5C7D9E-3F4A-6B7C-1D0E-9F8A7B6C5D4E">
+        <File Source="$(PublishDir)CommunityToolkit.Mvvm.dll" />
+        <File Source="$(PublishDir)Hardcodet.NotifyIcon.Wpf.dll" />
+        <File Source="$(PublishDir)System.Management.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.Binder.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.CommandLine.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.EnvironmentVariables.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.FileExtensions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.Json.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Configuration.UserSecrets.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.DependencyInjection.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.DependencyInjection.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Diagnostics.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Diagnostics.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.FileProviders.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.FileProviders.Physical.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.FileSystemGlobbing.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Hosting.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Hosting.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.Abstractions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.Configuration.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.Console.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.Debug.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.EventLog.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Logging.EventSource.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Options.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Options.ConfigurationExtensions.dll" />
+        <File Source="$(PublishDir)Microsoft.Extensions.Primitives.dll" />
+      </Component>
+
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="USB Device Monitor" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+    </Feature>
+
+  </Package>
+</Wix>
+

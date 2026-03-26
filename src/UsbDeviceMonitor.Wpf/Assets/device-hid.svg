@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- Mouse body -->
+  <ellipse cx="12" cy="13" rx="6" ry="8" fill="#F3E5F5" stroke="#7B1FA2" stroke-width="1.5"/>
+  <!-- Scroll wheel -->
+  <rect x="10.5" y="7" width="3" height="4" rx="1.5" fill="#CE93D8" stroke="#7B1FA2" stroke-width="1"/>
+  <!-- Left button line -->
+  <line x1="12" y1="5" x2="12" y2="11" stroke="#7B1FA2" stroke-width="1"/>
+  <!-- Cable -->
+  <path d="M12 5 Q12 3 10 2" stroke="#7B1FA2" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</svg>
