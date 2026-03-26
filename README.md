@@ -43,7 +43,7 @@ Live event log showing device connection and disconnection events as they happen
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/UsbDeviceMonitor.git
+git clone https://github.com/ril3y/UsbDeviceMonitor.git
 cd UsbDeviceMonitor
 
 # Build
